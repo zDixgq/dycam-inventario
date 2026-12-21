@@ -124,11 +124,6 @@ main{padding-top:32px}
 .total{box-shadow:none;filter:drop-shadow(0 -3px 4px rgba(20,30,40,.12))}
 .total::before{content:"";position:absolute;left:0;right:0;top:-6px;height:6px;background:conic-gradient(from -45deg at bottom,#0000,#fff 1deg 90deg,#0000 91deg) 0 0/12px 100%}
 .lines li{border-bottom:1px dashed #C5CBD2}
-.loginov{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
-.lbox{width:100%;max-width:360px}
-.lbox .sign{margin:0 0 18px;justify-content:center}
-.lbox .sign b{color:var(--pri);border-color:var(--pri)}
-.who{padding:10px 20px;margin:0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -176,21 +171,8 @@ main{padding-top:32px}
   <hr>
   <button data-go="hist">Ventas</button>
   <button data-go="pay">QR de pago</button>
-  <hr>
-  <p class="who" id="who"></p>
-  <button id="logout">Cerrar sesión</button>
 </div></div>
 
-<div class="loginov" id="login" hidden>
-  <form class="lbox" id="lform">
-    <div class="sign"><b>DYCAM</b></div>
-    <label>Correo<input id="lmail" type="email" autocomplete="username" required></label>
-    <label>Contraseña<input id="lpass" type="password" autocomplete="current-password" minlength="6" required></label>
-    <p class="err" id="lerr"></p>
-    <div class="acts"><button class="primary" id="lbtn" type="submit">Entrar</button><button type="button" id="lnew">Crear cuenta</button></div>
-    <p class="muted" style="margin-top:14px">Solo pueden entrar los correos que el dueño autorizó.</p>
-  </form>
-</div>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -202,7 +184,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"S/ "+Number(n||0).toFixed(2);
 const foto=p=>p?SUPA_URL+"/storage/v1/object/public/fotos/"+p:"";
-let products=[],sales=[],pay={img:"",path:"",note:""},cart=[],user=null,curTab="inv",scanner=null,lastCode="",lastTime=0,toastT,loadT;
+let products=[],sales=[],pay={img:"",path:"",note:""},cart=[],curTab="inv",scanner=null,lastCode="",lastTime=0,toastT,loadT;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 function openModal(h){$("#sheet").innerHTML=h;$("#modal").hidden=false}
@@ -241,30 +223,6 @@ async function upload(dataUrl,prefix){
   return path;
 }
 const dropFile=p=>{if(p)db.storage.from("fotos").remove([p])};
-
-/* Sesión */
-async function setUser(u){
-  if(u&&user&&u.id===user.id)return;
-  user=u;$("#login").hidden=!!u;
-  if(!u){products=[];sales=[];cart=[];db.removeAllChannels();return}
-  const ok=await db.rpc("is_team");
-  if(ok.error||ok.data!==true){await db.auth.signOut();$("#lerr").textContent="Tu correo todavía no tiene acceso. Pídeselo al dueño de la tienda.";return}
-  $("#who").textContent=u.email;
-  await loadAll();listen();
-}
-$("#lform").addEventListener("submit",async e=>{
-  e.preventDefault();$("#lerr").textContent="";$("#lbtn").disabled=true;
-  const r=await db.auth.signInWithPassword({email:$("#lmail").value.trim(),password:$("#lpass").value});
-  $("#lbtn").disabled=false;
-  if(r.error)$("#lerr").textContent="Correo o contraseña incorrectos.";
-});
-$("#lnew").onclick=async()=>{
-  const email=$("#lmail").value.trim(),password=$("#lpass").value;
-  if(!email||password.length<6){$("#lerr").textContent="Escribe tu correo y una contraseña de 6 o más caracteres.";return}
-  const r=await db.auth.signUp({email,password});
-  $("#lerr").textContent=r.error?"No se pudo crear la cuenta: "+r.error.message:"Cuenta creada. Si te llega un correo de confirmación, ábrelo y luego entra.";
-};
-$("#logout").onclick=()=>{$("#drawer").hidden=true;db.auth.signOut()};
 
 /* Navegación */
 function tab(t){
@@ -444,7 +402,7 @@ $("#newsale").onclick=()=>{
   $("#paid").onclick=async()=>{
     $("#paid").disabled=true;
     const items=cart.map(c=>{const p=products.find(x=>x.id===c.id);return{name:p.name,price:p.price,qty:c.qty}});
-    const r=await db.from("sales").insert({items,total,seller:user?user.email:null});
+    const r=await db.from("sales").insert({items,total,seller:null});
     if(r.error){$("#paid").disabled=false;toast("No se pudo registrar la venta");return}
     closeModal();clearCart();toast("Venta registrada: "+money(total));loadAll();
   };
@@ -490,8 +448,7 @@ function renderPay(){
 }
 
 /* Inicio */
-db.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>setUser(s?s.user:null),0)});
-db.auth.getSession().then(r=>setUser(r.data.session?r.data.session.user:null));
+loadAll();listen();
 </script>
 </body>
 </html>

@@ -11,28 +11,17 @@ se ve en los demás celulares al instante.
 - Arma ventas sumando productos (por búsqueda o QR) y muestra el total a pagar.
 - Guarda el historial de ventas con el detalle de cada una.
 - Muestra el QR de Yape para que el cliente pague sin abrir otra app.
-- Inicio de sesión: solo entran los correos autorizados.
+- No pide cuenta ni contraseña: se abre la dirección y se usa.
 
 ## Cómo está hecha
 
 - Una sola página (`index.html`) en HTML, CSS y JavaScript, sin proceso de compilación.
-- Base de datos, fotos, inicio de sesión y sincronización en tiempo real con [Supabase](https://supabase.com).
+- Base de datos, fotos y sincronización en tiempo real con [Supabase](https://supabase.com).
 - Publicada con GitHub Pages.
 - La estructura de la base de datos está en `supabase/schema.sql`.
 
-## Autorizar a alguien del equipo
+## Acceso
 
-La persona crea su cuenta desde la pantalla de inicio. Después se agrega su correo a la lista
-autorizada, en el editor SQL de Supabase:
-
-```sql
-insert into public.team (email) values ('correo@ejemplo.com');
-```
-
-Para quitarle el acceso, se borra esa fila de `public.team`.
-
-## Nota
-
-La clave que aparece en `index.html` es la clave pública (publishable) de Supabase. Está hecha
-para ir en el navegador. Los datos están protegidos por las reglas de seguridad de la base
-(RLS) y por el inicio de sesión, no por ocultar esa clave.
+La app no tiene inicio de sesión. Cualquier persona que tenga la dirección puede ver y
+cambiar los datos, así que la dirección se comparte solo con la familia. La clave que aparece
+en `index.html` es la clave pública (publishable) de Supabase, hecha para ir en el navegador.

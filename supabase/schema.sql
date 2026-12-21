@@ -1,15 +1,5 @@
 -- Esquema de la base de datos de DYCAM (Supabase / Postgres)
 
-create table public.team (email text primary key);
-alter table public.team enable row level security;
-
-create or replace function public.is_team() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.team where lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));
-$$;
-revoke all on function public.is_team() from public, anon;
-grant execute on function public.is_team() to authenticated;
-
 create table public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -40,9 +30,10 @@ alter table public.products enable row level security;
 alter table public.sales enable row level security;
 alter table public.settings enable row level security;
 
-create policy "equipo products" on public.products for all to authenticated using (public.is_team()) with check (public.is_team());
-create policy "equipo sales" on public.sales for all to authenticated using (public.is_team()) with check (public.is_team());
-create policy "equipo settings" on public.settings for all to authenticated using (public.is_team()) with check (public.is_team());
+-- Acceso abierto: la app no tiene inicio de sesión, cualquiera con la dirección puede usarla.
+create policy "acceso abierto products" on public.products for all to anon, authenticated using (true) with check (true);
+create policy "acceso abierto sales" on public.sales for all to anon, authenticated using (true) with check (true);
+create policy "acceso abierto settings" on public.settings for all to anon, authenticated using (true) with check (true);
 
 create or replace function public.touch_product() returns trigger
 language plpgsql set search_path = public as $$
@@ -55,10 +46,7 @@ create trigger products_touch before insert or update on public.products
 for each row execute function public.touch_product();
 
 insert into storage.buckets (id, name, public) values ('fotos', 'fotos', true) on conflict (id) do nothing;
-create policy "equipo escribe fotos" on storage.objects for all to authenticated
-using (bucket_id = 'fotos' and public.is_team()) with check (bucket_id = 'fotos' and public.is_team());
+create policy "acceso abierto fotos" on storage.objects for all to anon, authenticated
+using (bucket_id = 'fotos') with check (bucket_id = 'fotos');
 
 alter publication supabase_realtime add table public.products, public.sales, public.settings;
-
--- Para autorizar a una persona del equipo:
--- insert into public.team (email) values ('correo@ejemplo.com');
