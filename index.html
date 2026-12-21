@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DYCAM - Inventario y Ventas</title>
+<meta name="claude:search" content="Aplicación de inventario y ventas para el celular. Permite guardar productos con precio y descripción, buscarlos por nombre o escaneando un código QR, y armar una venta que va sumando el total a pagar. Parece una caja registradora o punto de venta sencillo para una tienda pequeña.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C8102E">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#F3F4F6;--card:#FFFFFF;--ink:#1B1F23;--mut:#5F6B76;--line:#DDE1E6;--pri:#C8102E;--onpri:#FFFFFF;--err:#B3261E;--nav:60px;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);background:var(--pri);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4;min-height:100dvh;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+.top{background:var(--pri);color:#fff;display:flex;align-items:center;gap:6px;height:56px;padding:0 14px 0 4px}
+.top b{font-size:20px;font-weight:700;letter-spacing:.3px}
+.menubtn{width:48px;height:48px;min-height:0;padding:0;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center}
+main{max-width:640px;margin:0 auto;padding:14px 14px 190px}
+h1{font-size:20px;font-weight:700;margin:4px 0 12px}
+h2{font-size:19px;margin:0 0 10px}
+button,input,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{border:1px solid #C5CBD2;background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px;font-weight:500}
+button:active{background:#E9ECEF}
+button:disabled{opacity:.45}
+button.primary{background:var(--pri);border-color:var(--pri);color:var(--onpri);font-weight:600}
+button.primary:active{background:#A60E26}
+button.danger{color:var(--err);border-color:#E3B5B1}
+input,textarea{width:100%;background:#fff;border:1px solid #C5CBD2;border-radius:8px;padding:11px 12px;min-height:44px}
+input:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:-1px;border-color:var(--pri)}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+label{display:block;font-weight:600;margin:12px 0;font-size:15px}
+label input,label textarea{margin-top:4px;font-weight:400;font-size:16px}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+.bar input{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.price{font-weight:700;white-space:nowrap}
+.muted{color:var(--mut);margin:2px 0 0;font-size:14px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts button{min-height:40px;padding:8px 14px;font-size:15px}
+.empty{color:var(--mut);text-align:center;padding:28px 10px}
+.inline{display:flex;gap:8px;margin-top:4px}
+.err{color:var(--err);min-height:1.2em;margin:4px 0;font-size:14px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:40px;padding:0;font-size:20px}
+.qty b{min-width:24px;text-align:center}
+.res button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-bottom:6px}
+.thumb{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#E9ECEF;flex:none}
+.ph{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:var(--mut)}
+.pic{display:flex;gap:12px;align-items:center;margin-top:6px}
+.pic .thumb{width:80px;height:80px}
+.item{display:flex;gap:12px;align-items:flex-start}
+.item>div{flex:1;min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;border-radius:0;min-height:var(--nav);font-size:12px;font-weight:500;color:var(--mut);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button[aria-selected="true"]{color:var(--pri)}
+.total{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;z-index:4}
+.total small{display:block;color:var(--mut);font-size:13px}
+.total strong{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#newsale{padding:12px 26px;font-size:17px}
+#clearcart{width:100%;margin-top:4px}
+.fab{position:fixed;right:14px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ovl{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:12px 12px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#drawer{justify-content:flex-start;align-items:stretch}
+.drawer{background:#fff;width:min(290px,82vw);height:100%;padding:calc(16px + env(safe-area-inset-top,0px)) 0 16px;display:flex;flex-direction:column;overflow:auto}
+.drawer h2{padding:0 20px 12px;margin:0;border-bottom:1px solid var(--line);color:var(--pri)}
+.drawer button{border:0;border-radius:0;text-align:left;font-size:17px;padding:16px 20px;min-height:54px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+#scan{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#reader{width:100%;max-width:420px}
+.qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:8px;border:1px solid var(--line);margin:8px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 90px);background:#25292E;color:#fff;padding:10px 16px;border-radius:8px;z-index:30;max-width:90%;text-align:center;font-size:15px}
+.sum{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sum small{display:block;font-size:14px;color:var(--mut)}
+.sum strong{font-size:30px;line-height:1.1}
+.day{display:flex;justify-content:space-between;font-weight:700;margin:16px 2px 8px}
+.lines{list-style:none;margin:10px 0 0;padding:0}
+.lines li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lines li:last-child{border-bottom:0}
+.payimg{display:block;width:100%;max-width:360px;margin:10px auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+@media (max-width:400px){h1{font-size:19px}.total strong{font-size:26px}}
+.top{height:64px;border-radius:0 0 18px 18px}
+.top b{font-size:24px;letter-spacing:.5px}
+main{padding-top:18px}
+#plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#plist .empty{grid-column:1/-1}
+.pcard{padding:0;margin:0;overflow:hidden;display:flex;flex-direction:column}
+.pcard .thumb{width:100%;height:auto;aspect-ratio:1/1;border-radius:0}
+.pcard .ph{font-size:42px}
+.pbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.pbody b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pbody .price{color:var(--pri);font-size:18px;margin-top:4px}
+.pbody .acts{margin-top:auto;padding-top:8px}
+.pbody .acts button{flex:1;padding:6px 8px;min-height:38px;font-size:14px}
+.card{box-shadow:0 1px 3px rgba(20,30,40,.07)}
+.price{color:var(--pri)}
+.qty{border:1px solid #C5CBD2;border-radius:999px;padding:2px;gap:2px}
+.qty button{border:0;border-radius:50%;width:36px;height:36px;min-height:0;background:#F1F3F5}
+.qty button[data-a="del"]{background:none;color:var(--err)}
+.total{box-shadow:0 -4px 14px rgba(20,30,40,.09);border-top:0}
+.sum{background:var(--pri);color:#fff;border:0}
+.sum small{color:rgba(255,255,255,.85)}
+.drawer{padding-top:0}
+.drawer h2{background:var(--pri);color:#fff;border:0;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 20px;font-size:24px}
+.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#C5CBD2;margin:-6px auto 14px}
+.payimg{padding:10px;border-radius:14px}
+.top{height:auto;min-height:70px;border-radius:0;padding:8px 14px 10px 4px}
+.sign{flex:1;display:flex;justify-content:center;margin-right:48px}
+.sign b{font-family:"Alfa Slab One",Rockwell,"Roboto Slab",Georgia,serif;font-weight:400;font-size:28px;letter-spacing:2px;line-height:1.2;padding:3px 22px;border:2px solid #F2B01E;border-radius:4px}
+.awning{position:relative;height:22px;background:repeating-linear-gradient(90deg,var(--pri) 0 26px,#fff 26px 52px)}
+.awning::after{content:"";position:absolute;left:0;right:0;top:100%;height:13px;background:radial-gradient(circle at 13px 0,var(--pri) 13px,transparent 13.5px) 0 0/52px 13px repeat-x,radial-gradient(circle at 39px 0,#fff 13px,transparent 13.5px) 0 0/52px 13px repeat-x;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18))}
+main{padding-top:32px}
+.pcard{border-radius:6px}
+.pwrap{position:relative}
+.tag{position:absolute;left:8px;bottom:8px;background:var(--pri);color:#fff;font-weight:700;font-size:16px;padding:3px 9px;border-radius:4px}
+.sheet{border-radius:14px 14px 0 0}
+.drawer h2{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;letter-spacing:2px;font-size:26px}
+.total{box-shadow:none;filter:drop-shadow(0 -3px 4px rgba(20,30,40,.12))}
+.total::before{content:"";position:absolute;left:0;right:0;top:-6px;height:6px;background:conic-gradient(from -45deg at bottom,#0000,#fff 1deg 90deg,#0000 91deg) 0 0/12px 100%}
+.lines li{border-bottom:1px dashed #C5CBD2}
+.loginov{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.lbox{width:100%;max-width:360px}
+.lbox .sign{margin:0 0 18px;justify-content:center}
+.lbox .sign b{color:var(--pri);border-color:var(--pri)}
+.who{padding:10px 20px;margin:0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><button class="menubtn" id="menubtn" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="sign"><b>DYCAM</b></div></header>
+<div class="awning" aria-hidden="true"></div>
+<main>
+  <section id="v-inv">
+    <h1>Productos <span class="muted" id="count"></span></h1>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Buscar por nombre, descripción o código" aria-label="Buscar producto">
+      <button id="qscan" aria-label="Escanear QR">Escanear</button>
+    </div>
+    <div id="plist"></div>
+    <button class="primary fab" id="add">Agregar producto</button>
+  </section>
+  <section id="v-sale" hidden>
+    <h1>Venta</h1>
+    <div class="bar">
+      <input id="sq" type="search" placeholder="Buscar producto para agregar" aria-label="Buscar producto para vender" autocomplete="off">
+      <button id="sscan" aria-label="Escanear QR">Escanear</button>
+    </div>
+    <div id="sres" class="res"></div>
+    <div id="cart"></div>
+    <button class="danger" id="clearcart" hidden>Vaciar venta</button>
+  </section>
+<section id="v-hist" hidden><div class="bar" style="align-items:center"><button data-go="inv" aria-label="Volver">←</button><h1 style="margin:0">Ventas</h1></div><div id="hist"></div></section>
+  <section id="v-pay" hidden><div class="bar" style="align-items:center"><button data-go="inv" aria-label="Volver">←</button><h1 style="margin:0">QR de pago</h1></div><div id="payv"></div></section>
+</main>
+<div class="total" id="totalbar" hidden>
+  <div><small>Total a pagar</small><strong id="total">S/ 0.00</strong></div>
+  <button id="newsale" class="primary">Cobrar</button>
+</div>
+<nav role="tablist">
+  <button role="tab" id="t-inv" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>Inventario</button>
+  <button role="tab" id="t-sale" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Vender</button>
+</nav>
+<div class="ovl" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="scan" hidden><div id="reader"></div><p id="stxt" style="text-align:center;max-width:420px"></p><button id="sclose">Cerrar cámara</button></div>
+<div class="toast" id="toast" hidden></div>
+<div class="ovl" id="drawer" hidden><div class="drawer">
+  <h2>DYCAM</h2>
+  <button data-go="inv">Inventario</button>
+  <button data-go="sale">Vender</button>
+  <hr>
+  <button data-go="hist">Ventas</button>
+  <button data-go="pay">QR de pago</button>
+  <hr>
+  <p class="who" id="who"></p>
+  <button id="logout">Cerrar sesión</button>
+</div></div>
+
+<div class="loginov" id="login" hidden>
+  <form class="lbox" id="lform">
+    <div class="sign"><b>DYCAM</b></div>
+    <label>Correo<input id="lmail" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="lpass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <p class="err" id="lerr"></p>
+    <div class="acts"><button class="primary" id="lbtn" type="submit">Entrar</button><button type="button" id="lnew">Crear cuenta</button></div>
+    <p class="muted" style="margin-top:14px">Solo pueden entrar los correos que el dueño autorizó.</p>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPA_URL="https://fitsystmbqicijtisvrn.supabase.co";
+const SUPA_KEY="sb_publishable_kALUlEW-stbPeaCXaq9nEw_PjBLZYaq";
+const db=supabase.createClient(SUPA_URL,SUPA_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"S/ "+Number(n||0).toFixed(2);
+const foto=p=>p?SUPA_URL+"/storage/v1/object/public/fotos/"+p:"";
+let products=[],sales=[],pay={img:"",path:"",note:""},cart=[],user=null,curTab="inv",scanner=null,lastCode="",lastTime=0,toastT,loadT;
+
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+function openModal(h){$("#sheet").innerHTML=h;$("#modal").hidden=false}
+function closeModal(){$("#modal").hidden=true;$("#sheet").innerHTML=""}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+
+/* Datos compartidos */
+const fromRow=r=>({id:r.id,name:r.name,price:Number(r.price),desc:r.descr||"",code:r.code,img:foto(r.img_path),path:r.img_path||""});
+async function loadAll(){
+  const [p,s,c]=await Promise.all([
+    db.from("products").select("*").order("name"),
+    db.from("sales").select("*").order("created_at",{ascending:false}).limit(500),
+    db.from("settings").select("*").eq("key","pay").maybeSingle()]);
+  if(p.error||s.error||c.error){toast("No se pudo cargar. Revisa tu conexión.");return}
+  products=p.data.map(fromRow);
+  sales=s.data.map(r=>({id:r.id,t:new Date(r.created_at).getTime(),items:r.items,total:Number(r.total),seller:r.seller||""}));
+  const v=c.data?c.data.value:{};
+  pay={img:foto(v.path),path:v.path||"",note:v.note||""};
+  refresh();
+}
+function listen(){
+  db.removeAllChannels();
+  db.channel("dycam").on("postgres_changes",{event:"*",schema:"public"},()=>{clearTimeout(loadT);loadT=setTimeout(loadAll,300)}).subscribe();
+}
+function refresh(){
+  if(curTab==="inv")renderProducts();
+  else if(curTab==="sale")renderCart();
+  else if(curTab==="hist")renderHist();
+  else if(!(document.activeElement&&document.activeElement.id==="pnote"))renderPay();
+}
+async function upload(dataUrl,prefix){
+  const blob=await (await fetch(dataUrl)).blob();
+  const path=(prefix||"")+crypto.randomUUID()+".jpg";
+  const r=await db.storage.from("fotos").upload(path,blob,{contentType:"image/jpeg"});
+  if(r.error)throw r.error;
+  return path;
+}
+const dropFile=p=>{if(p)db.storage.from("fotos").remove([p])};
+
+/* Sesión */
+async function setUser(u){
+  if(u&&user&&u.id===user.id)return;
+  user=u;$("#login").hidden=!!u;
+  if(!u){products=[];sales=[];cart=[];db.removeAllChannels();return}
+  const ok=await db.rpc("is_team");
+  if(ok.error||ok.data!==true){await db.auth.signOut();$("#lerr").textContent="Tu correo todavía no tiene acceso. Pídeselo al dueño de la tienda.";return}
+  $("#who").textContent=u.email;
+  await loadAll();listen();
+}
+$("#lform").addEventListener("submit",async e=>{
+  e.preventDefault();$("#lerr").textContent="";$("#lbtn").disabled=true;
+  const r=await db.auth.signInWithPassword({email:$("#lmail").value.trim(),password:$("#lpass").value});
+  $("#lbtn").disabled=false;
+  if(r.error)$("#lerr").textContent="Correo o contraseña incorrectos.";
+});
+$("#lnew").onclick=async()=>{
+  const email=$("#lmail").value.trim(),password=$("#lpass").value;
+  if(!email||password.length<6){$("#lerr").textContent="Escribe tu correo y una contraseña de 6 o más caracteres.";return}
+  const r=await db.auth.signUp({email,password});
+  $("#lerr").textContent=r.error?"No se pudo crear la cuenta: "+r.error.message:"Cuenta creada. Si te llega un correo de confirmación, ábrelo y luego entra.";
+};
+$("#logout").onclick=()=>{$("#drawer").hidden=true;db.auth.signOut()};
+
+/* Navegación */
+function tab(t){
+  curTab=t;
+  for(const k of ["inv","sale","hist","pay"]){$("#v-"+k).hidden=k!==t;const b=$("#t-"+k);if(b)b.setAttribute("aria-selected",k===t)}
+  $("#totalbar").hidden=t!=="sale";
+  window.scrollTo(0,0);refresh();
+}
+$("#t-inv").onclick=()=>tab("inv");$("#t-sale").onclick=()=>tab("sale");
+$("#menubtn").onclick=()=>{$("#drawer").hidden=false};
+$("#drawer").addEventListener("click",e=>{if(e.target.id==="drawer")$("#drawer").hidden=true});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;$("#drawer").hidden=true;tab(b.dataset.go)});
+
+/* Escáner QR */
+async function openScanner(onCode,keep){
+  $("#scan").hidden=false;$("#stxt").textContent="Apunta la cámara al código QR";
+  try{
+    if(!window.Html5Qrcode)throw new Error("lib");
+    scanner=new Html5Qrcode("reader");
+    await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:220,height:220}},txt=>{
+      const now=Date.now();
+      if(txt===lastCode&&now-lastTime<1800)return;
+      lastCode=txt;lastTime=now;onCode(txt);
+      if(!keep)closeScanner();
+    },()=>{});
+  }catch(e){
+    scanner=null;
+    $("#stxt").textContent="No se pudo abrir la cámara. Permite el acceso a la cámara en tu navegador.";
+  }
+}
+async function closeScanner(){
+  $("#scan").hidden=true;
+  if(scanner){const s=scanner;scanner=null;try{await s.stop();s.clear()}catch(e){}}
+}
+$("#sclose").onclick=closeScanner;
+
+function thumb(p,s){const st=s?` style="width:${s}px;height:${s}px"`:"";return p.img?`<img class="thumb" src="${p.img}" alt=""${st}>`:`<div class="thumb ph"${st}>${esc((p.name||"").trim().charAt(0).toUpperCase())}</div>`}
+function shrink(file,max,q){max=max||480;q=q||.72;return new Promise((ok,fail)=>{const r=new FileReader();r.onerror=fail;r.onload=()=>{const im=new Image();im.onerror=fail;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* Inventario */
+function matches(p,q){return !q||[p.name,p.desc,p.code].some(x=>(x||"").toLowerCase().includes(q))}
+function renderProducts(){
+  const q=$("#q").value.trim().toLowerCase();
+  const list=products.filter(p=>matches(p,q));
+  $("#count").textContent=products.length?"("+products.length+")":"";
+  $("#plist").innerHTML=list.length?list.map(p=>`<div class="card pcard" data-id="${p.id}"><div class="pwrap">${thumb(p)}<span class="tag">${money(p.price)}</span></div><div class="pbody"><b>${esc(p.name)}</b>${p.desc?`<p class="muted clamp">${esc(p.desc)}</p>`:""}<div class="acts"><button data-a="edit">Editar</button><button data-a="qr">Ver QR</button></div></div></div>`).join(""):
+    `<p class="empty">${products.length?"Ningún producto coincide.":"Todavía no hay productos. Agrega el primero con el botón de abajo."}</p>`;
+}
+$("#q").addEventListener("input",renderProducts);
+$("#qscan").onclick=()=>openScanner(code=>{
+  $("#q").value=code;renderProducts();
+  if(!products.some(p=>p.code===code))toast("No hay un producto con ese código");
+});
+$("#plist").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=b.closest(".card").dataset.id;
+  if(b.dataset.a==="edit")productForm(id);else showQR(id);
+});
+$("#add").onclick=()=>productForm(null);
+
+function productForm(id){
+  const p=products.find(x=>x.id===id)||{name:"",price:"",desc:"",code:"",img:"",path:""};
+  let imgData=p.img||"";
+  openModal(`<h2>${id?"Editar producto":"Nuevo producto"}</h2>
+  <label>Nombre<input id="fn" value="${esc(p.name)}"></label>
+  <label>Precio (S/)<input id="fp" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(p.price)}"></label>
+  <label>Descripción<textarea id="fd" rows="3">${esc(p.desc)}</textarea></label>
+  <p style="font-weight:600;margin:10px 0 0;font-size:15px">Foto del producto</p>
+  <div class="pic">${thumb({img:imgData,name:p.name})}<div class="acts" style="margin:0"><button type="button" id="fimgbtn">${imgData?"Cambiar foto":"Subir foto"}</button><button type="button" id="fimgdel" ${imgData?"":"hidden"}>Quitar</button></div></div>
+  <input id="fimg" type="file" accept="image/*" hidden>
+  <label>Código QR<div class="inline"><input id="fc" value="${esc(p.code)}" placeholder="Escanea uno o déjalo vacío para crearlo"><button type="button" id="fscan">Escanear</button></div></label>
+  <p class="err" id="ferr"></p>
+  <div class="acts"><button class="primary" id="fsave">Guardar</button><button id="fcancel">Cancelar</button>${id?'<button class="danger" id="fdel">Eliminar</button>':""}</div>`);
+  $("#fscan").onclick=()=>openScanner(c=>{$("#fc").value=c});
+  $("#fcancel").onclick=closeModal;
+  function refreshPic(){document.querySelector(".pic .thumb").outerHTML=thumb({img:imgData,name:p.name});$("#fimgdel").hidden=!imgData;$("#fimgbtn").textContent=imgData?"Cambiar foto":"Subir foto"}
+  $("#fimgbtn").onclick=()=>$("#fimg").click();
+  $("#fimg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{imgData=await shrink(f);refreshPic()}catch(x){$("#ferr").textContent="No se pudo leer la imagen. Prueba con otra foto."}};
+  $("#fimgdel").onclick=()=>{imgData="";refreshPic()};
+  $("#fsave").onclick=async()=>{
+    const name=$("#fn").value.trim(),price=parseFloat($("#fp").value.replace(",",".")),desc=$("#fd").value.trim();
+    let code=$("#fc").value.trim();
+    if(!name)return $("#ferr").textContent="Escribe el nombre del producto.";
+    if(isNaN(price)||price<0)return $("#ferr").textContent="Escribe un precio válido.";
+    if(!code)code="P"+Date.now().toString(36).toUpperCase();
+    $("#fsave").disabled=true;$("#ferr").textContent="";
+    try{
+      let path=p.path||"";
+      if(imgData!==(p.img||"")){
+        if(imgData.startsWith("data:")){const np=await upload(imgData);dropFile(path);path=np}
+        else{dropFile(path);path=""}
+      }
+      const row={name,price,descr:desc,code,img_path:path||null};
+      const r=id?await db.from("products").update(row).eq("id",id):await db.from("products").insert(row);
+      if(r.error){
+        $("#fsave").disabled=false;
+        $("#ferr").textContent=r.error.code==="23505"?"Ese código ya pertenece a otro producto.":"No se pudo guardar. Intenta otra vez.";
+        return;
+      }
+      closeModal();await loadAll();toast("Producto guardado");
+    }catch(x){$("#fsave").disabled=false;$("#ferr").textContent="No se pudo guardar. Revisa tu conexión."}
+  };
+  if(id){
+    const d=$("#fdel");
+    d.onclick=async()=>{
+      if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Toca otra vez para eliminar";return}
+      const r=await db.from("products").delete().eq("id",id);
+      if(r.error){toast("No se pudo eliminar");return}
+      dropFile(p.path);closeModal();cart=cart.filter(c=>c.id!==id);await loadAll();toast("Producto eliminado");
+    };
+  }
+}
+function showQR(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  let svg="";
+  try{const q=qrcode(0,"M");q.addData(p.code);q.make();svg=q.createSvgTag({cellSize:6,margin:0,scalable:true})}catch(e){}
+  openModal(`<h2>${esc(p.name)}</h2><div class="qrbox" style="max-width:260px;margin:8px auto">${svg||"<span style='color:#000'>No se pudo generar el QR sin conexión.</span>"}</div>
+  <p class="muted" style="text-align:center">Código: ${esc(p.code)}<br>Toma una captura o imprímelo para pegarlo en el producto.</p>
+  <div class="acts"><button id="qclose" class="primary">Cerrar</button></div>`);
+  $("#qclose").onclick=closeModal;
+}
+
+/* Venta */
+function addToCart(p){const it=cart.find(c=>c.id===p.id);if(it)it.qty++;else cart.push({id:p.id,qty:1});renderCart()}
+function renderSearch(){
+  const q=$("#sq").value.trim().toLowerCase();
+  const list=q?products.filter(p=>matches(p,q)).slice(0,6):[];
+  $("#sres").innerHTML=list.length?list.map(p=>`<button data-id="${p.id}"><span style="display:flex;align-items:center;gap:10px">${thumb(p,40)}${esc(p.name)}</span><b>${money(p.price)}</b></button>`).join(""):(q?`<p class="empty">No se encontró ese producto.</p>`:"");
+}
+$("#sq").addEventListener("input",renderSearch);
+$("#sq").addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;
+  const q=$("#sq").value.trim().toLowerCase();
+  const p=products.find(x=>x.code.toLowerCase()===q)||products.find(x=>matches(x,q));
+  if(p){addToCart(p);$("#sq").value="";renderSearch()}
+});
+$("#sres").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  addToCart(products.find(p=>p.id===b.dataset.id));$("#sq").value="";renderSearch();
+});
+$("#sscan").onclick=()=>openScanner(code=>{
+  const p=products.find(x=>x.code===code);
+  if(p){addToCart(p);toast(p.name+" agregado")}else toast("Ese código no está registrado");
+},true);
+function renderCart(){
+  cart=cart.filter(c=>products.some(p=>p.id===c.id));
+  let total=0;
+  $("#cart").innerHTML=cart.length?cart.map(c=>{
+    const p=products.find(x=>x.id===c.id),sub=p.price*c.qty;total+=sub;
+    return `<div class="card" data-id="${p.id}"><div class="item">${thumb(p)}<div><div class="row"><b>${esc(p.name)}</b><span class="price">${money(sub)}</span></div>
+    <div class="row" style="margin-top:8px;align-items:center"><span class="muted">${money(p.price)} c/u</span>
+    <div class="qty"><button data-a="minus" aria-label="Quitar uno">−</button><b>${c.qty}</b><button data-a="plus" aria-label="Agregar uno">+</button><button data-a="del" aria-label="Quitar producto">×</button></div></div></div></div></div>`;
+  }).join(""):`<p class="empty">La venta está vacía.</p>`;
+  $("#total").textContent=money(total);
+  $("#clearcart").hidden=!cart.length;$("#newsale").disabled=!cart.length;
+}
+$("#cart").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=b.closest(".card").dataset.id,it=cart.find(c=>c.id===id);
+  if(b.dataset.a==="plus")it.qty++;
+  else if(b.dataset.a==="minus"){it.qty--;if(it.qty<1)cart=cart.filter(c=>c.id!==id)}
+  else cart=cart.filter(c=>c.id!==id);
+  renderCart();
+});
+const cartTotal=()=>cart.reduce((a,c)=>{const p=products.find(x=>x.id===c.id);return a+(p?p.price*c.qty:0)},0);
+function clearCart(){cart=[];renderCart()}
+$("#clearcart").onclick=()=>{
+  const b=$("#clearcart");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Toca otra vez para vaciar";setTimeout(()=>{b.dataset.sure="";b.textContent="Vaciar venta"},3000);return}
+  b.dataset.sure="";b.textContent="Vaciar venta";clearCart();
+};
+$("#newsale").onclick=()=>{
+  if(!cart.length)return;
+  const total=cartTotal();
+  openModal(`<h2>Cobrar ${money(total)}</h2><p class="muted" style="margin:0 0 6px">Confirma cuando el cliente haya pagado.</p><div class="acts"><button class="primary" id="paid">Venta cobrada</button><button id="pcancel">Volver</button></div>`);
+  $("#pcancel").onclick=closeModal;
+  $("#paid").onclick=async()=>{
+    $("#paid").disabled=true;
+    const items=cart.map(c=>{const p=products.find(x=>x.id===c.id);return{name:p.name,price:p.price,qty:c.qty}});
+    const r=await db.from("sales").insert({items,total,seller:user?user.email:null});
+    if(r.error){$("#paid").disabled=false;toast("No se pudo registrar la venta");return}
+    closeModal();clearCart();toast("Venta registrada: "+money(total));loadAll();
+  };
+};
+
+/* Historial */
+function dayKey(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayLabel(k){if(k===dayKey(Date.now()))return "Hoy";if(k===dayKey(Date.now()-864e5))return "Ayer";const[a,m,d]=k.split("-");return d+"/"+m+"/"+a}
+function renderHist(){
+  const ts=sales.filter(s=>dayKey(s.t)===dayKey(Date.now()));
+  const sum=ts.reduce((a,s)=>a+s.total,0);
+  let h=`<div class="sum"><div><small>Vendido hoy</small><strong>${money(sum)}</strong></div><div>${ts.length} venta${ts.length===1?"":"s"}</div></div>`;
+  if(!sales.length)h+=`<p class="empty">Todavía no hay ventas registradas.</p>`;
+  let cur="";
+  for(const s of sales){
+    const k=dayKey(s.t);
+    if(k!==cur){cur=k;const dt=sales.filter(x=>dayKey(x.t)===k).reduce((a,x)=>a+x.total,0);h+=`<div class="day"><span>${dayLabel(k)}</span><span>${money(dt)}</span></div>`}
+    const hr=new Date(s.t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"});
+    const who=s.seller?" · "+esc(s.seller.split("@")[0]):"";
+    h+=`<div class="card" data-id="${s.id}"><div class="row"><b>${hr}${who}</b><span class="price">${money(s.total)}</span></div><ul class="lines">${s.items.map(i=>`<li><span>${i.qty} × ${esc(i.name)}</span><span>${money(i.price*i.qty)}</span></li>`).join("")}</ul><div class="acts"><button class="danger">Eliminar venta</button></div></div>`;
+  }
+  $("#hist").innerHTML=h;
+}
+$("#hist").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Toca otra vez para eliminar";return}
+  const r=await db.from("sales").delete().eq("id",b.closest(".card").dataset.id);
+  if(r.error)toast("No se pudo eliminar la venta");else loadAll();
+});
+
+/* QR de pago */
+const payBlock=()=>pay.img?`<img class="payimg" src="${pay.img}" alt="Código QR de pago">${pay.note?`<p class="muted" style="text-align:center">${esc(pay.note)}</p>`:""}`:`<p class="empty">No hay QR de pago guardado.</p>`;
+async function savePay(path,note){const r=await db.from("settings").upsert({key:"pay",value:{path,note},updated_at:new Date().toISOString()});if(r.error)throw r.error}
+function renderPay(){
+  $("#payv").innerHTML=`<p class="muted" style="margin:0 0 8px">Sube la captura de tu QR de Yape y muéstrala aquí para que te paguen.</p>${payBlock()}<label>Nota para el cliente (opcional)<input id="pnote" value="${esc(pay.note)}" placeholder="Ej. Yape a nombre de DYCAM"></label><input id="pimg" type="file" accept="image/*" hidden><div class="acts"><button class="primary" id="pbtn">${pay.img?"Cambiar QR":"Subir QR de pago"}</button>${pay.img?'<button class="danger" id="pdel">Quitar QR</button>':""}</div>`;
+  $("#pbtn").onclick=()=>$("#pimg").click();
+  $("#pimg").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{const data=await shrink(f,900,.9);const np=await upload(data,"pay-");await savePay(np,pay.note);dropFile(pay.path);await loadAll()}catch(x){toast("No se pudo subir el QR")}
+  };
+  $("#pnote").onchange=async()=>{try{await savePay(pay.path,$("#pnote").value.trim());toast("Nota guardada")}catch(x){toast("No se pudo guardar la nota")}};
+  if(pay.img)$("#pdel").onclick=async()=>{try{const old=pay.path;await savePay("",pay.note);dropFile(old);await loadAll()}catch(x){toast("No se pudo quitar el QR")}};
+}
+
+/* Inicio */
+db.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>setUser(s?s.user:null),0)});
+db.auth.getSession().then(r=>setUser(r.data.session?r.data.session.user:null));
+</script>
+</body>
+</html>
