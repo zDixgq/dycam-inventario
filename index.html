@@ -336,7 +336,7 @@ function productForm(id){
   let imgData=p.img||"";
   openModal(`<h2>${id?"Editar producto":"Nuevo producto"}</h2>
   <label>Nombre<input id="fn" value="${esc(p.name)}"></label>
-  <label>Precio (S/)<input id="fp" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(p.price)}"></label>
+  <label>Precio (S/)<input id="fp" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(p.price)}"></label>
   <label>Descripción<textarea id="fd" rows="3">${esc(p.desc)}</textarea></label>
   <p style="font-weight:600;margin:10px 0 0;font-size:15px">Foto del producto</p>
   <div class="pic">${thumb({img:imgData,name:p.name})}<div class="acts" style="margin:0"><button type="button" id="fimgbtn">${imgData?"Cambiar foto":"Subir foto"}</button><button type="button" id="fimgdel" ${imgData?"":"hidden"}>Quitar</button></div></div>
@@ -358,10 +358,10 @@ function productForm(id){
     if(!code)code="P"+Date.now().toString(36).toUpperCase();
     $("#fsave").disabled=true;$("#ferr").textContent="";
     try{
-      let path=p.path||"";
+      let path=p.path||"",oldPath="";
       if(imgData!==(p.img||"")){
-        if(imgData.startsWith("data:")){const np=await upload(imgData);dropFile(path);path=np}
-        else{dropFile(path);path=""}
+        if(imgData.startsWith("data:")){const np=await upload(imgData);oldPath=path;path=np}
+        else{oldPath=path;path=""}
       }
       const row={name,price,descr:desc,code,img_path:path||null};
       const r=id?await db.from("products").update(row).eq("id",id):await db.from("products").insert(row);
@@ -370,7 +370,7 @@ function productForm(id){
         $("#ferr").textContent=r.error.code==="23505"?"Ese código ya pertenece a otro producto.":"No se pudo guardar. Intenta otra vez.";
         return;
       }
-      closeModal();await loadAll();toast("Producto guardado");
+      if(oldPath)dropFile(oldPath);closeModal();await loadAll();toast("Producto guardado");
     }catch(x){$("#fsave").disabled=false;$("#ferr").textContent="No se pudo guardar. Revisa tu conexión."}
   };
   if(id){
