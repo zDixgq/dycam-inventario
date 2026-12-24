@@ -20,8 +20,15 @@ se ve en los demás celulares al instante.
 - Publicada con GitHub Pages.
 - La estructura de la base de datos está en `supabase/schema.sql`.
 
-## Acceso
+## Acceso y seguridad
 
-La app no tiene inicio de sesión. Cualquier persona que tenga la dirección puede ver y
-cambiar los datos, así que la dirección se comparte solo con la familia. La clave que aparece
-en `index.html` es la clave pública (publishable) de Supabase, hecha para ir en el navegador.
+La app no tiene inicio de sesión. Cualquiera que tenga la dirección puede ver y cambiar los datos.
+Esto es una decisión de diseño: el cliente pidió una herramienta para tres trabajadores que venden
+juntos, que solo ellos conocen el enlace, y priorizó que sea rápida de usar en el mostrador antes
+que añadir cuentas y contraseñas.
+
+La clave que aparece en `index.html` es la clave pública (publishable) de Supabase, pensada para ir
+en el navegador. Por sí sola no da acceso a nada que no esté permitido por las reglas de la base de datos.
+
+Si la app se llegara a usar fuera de ese grupo, o compartir el enlace con más personas, habría que
+agregar autenticación (Supabase Auth) y reglas de acceso por fila (RLS) antes de hacerlo.
